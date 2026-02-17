@@ -28,17 +28,35 @@ def main():
     gs=ChessEngine.GameState()
     loadImages()
     running=True
+    sqSelected=()
+    playerClicks=[]
     while running:
         for e in p.event.get():
             if e.type==p.QUIT:
                 running=False
+            elif e.type==p.MOUSEBUTTONDOWN:
+                location=p.mouse.get_pos()
+                col=location[0]//SQ_SIZE
+                row=location[1]//SQ_SIZE
+                if sqSelected==(row,col):
+                    sqSelected=()
+                    playerClicks=[]
+                else:
+                    sqSelected=(row,col)
+                    playerClicks.append(sqSelected)
+                if len(playerClicks)==2:
+                    move=ChessEngine.Move(playerClicks[0],playerClicks[1],gs.board)
+                    gs.makeMove(move)
+                    sqSelected=()
+                    playerClicks=[]
+
         drawGameState(screen,gs)
         clock.tick(MAX_FPS)
         p.display.flip()
 
 def drawGameState(screen,gs):
     drawBoard(screen)
-    drawPieces(screen,gs)
+    drawPieces(screen,gs.board)
 
 def drawBoard(screen):
     colors=[p.Color("white"),p.Color("gray")]
@@ -47,8 +65,12 @@ def drawBoard(screen):
             color=colors[((r+c)%2)]
             p.draw.rect(screen,color,p.Rect(c*SQ_SIZE,r*SQ_SIZE,SQ_SIZE,SQ_SIZE))
 
-def drawPieces(screen,gs):
-    pass
+def drawPieces(screen,board):
+    for r in range(DIMENSTION):
+        for c in range(DIMENSTION):
+            piece=board[r][c]
+            if piece!="--":
+                screen.blit(IMAGES[piece],p.Rect(c*SQ_SIZE,r*SQ_SIZE,SQ_SIZE,SQ_SIZE))
 
 if __name__=="__main__":
     main()
