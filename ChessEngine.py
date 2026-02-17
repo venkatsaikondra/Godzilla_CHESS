@@ -12,14 +12,25 @@ class GameState():
             ["wp", "wp", "wp", "wp", "wp", "wp", "wp", "wp"],
             ["wR", "wN", "wB", "wQ", "wK", "wB", "wN", "wR"],
         ]
+        self.moveFunctions={"p":self.getPawnMoves,"R":self.getRookMoves,"N":self.getKnightMoves,"B":self.getBishopMoves,
+                            "Q":self.getQueenMoves,"K":self.getKingMoves}
+
         self.whiteToMove = True
         self.moveLog = []
+        self.whiteKingLocation=(7,4)
+        self.blackKingLocation=(0,4)
+
+
 
     def makeMove(self, move):
         self.board[move.startRow][move.startCol] = "--"
         self.board[move.endRow][move.endCol] = move.pieceMoved
         self.moveLog.append(move)
         self.whiteToMove = not self.whiteToMove
+        if move.pieceMoved=="wk":
+            self.whiteKingLocation=(move.endRow,move.endCol)
+        elif move.pieceMoved=="bk":
+            self.blackKingLocation=(move.endRow,move.endCol)
 
     def undoMove(self):
         if len(self.moveLog) != 0:
@@ -36,13 +47,20 @@ class GameState():
         for r in range(len(self.board)):
             for c in range(len(self.board[r])):
                 turn = self.board[r][c][0]
-                # FIX: Changed 'and' to 'or'
                 if (turn == 'w' and self.whiteToMove) or (turn == 'b' and not self.whiteToMove):
                     piece = self.board[r][c][1]
                     if piece == 'p':
                         self.getPawnMoves(r, c, moves)
                     elif piece == 'R':
                         self.getRookMoves(r, c, moves)
+                    elif piece == 'N': # Added Knight
+                        self.getKnightMoves(r, c, moves)
+                    elif piece == 'B': # Added Bishop
+                        self.getBishopMoves(r, c, moves)
+                    elif piece == 'Q': # Added Queen
+                        self.getQueenMoves(r, c, moves)
+                    elif piece == 'K': # Added King
+                        self.getKingMoves(r, c, moves)
         return moves
 
     def getPawnMoves(self, r, c, moves):
@@ -89,7 +107,53 @@ class GameState():
                         break
                 else:  # Off board
                     break
+    def getKnightMoves(self, r, c, moves):
+        knightMoves = ((-2, -1), (-2, 1), (-1, -2), (-1, 2), (1, -2), (1, 2), (2, -1), (2, 1))
+        allyColor = "w" if self.whiteToMove else "b"
+        for m in knightMoves:
+            endRow = r + m[0]
+            endCol = c + m[1]
+            if 0 <= endRow < 8 and 0 <= endCol < 8:
+                endPiece = self.board[endRow][endCol]
+                if endPiece[0] != allyColor: # Not an ally (empty or enemy)
+                    moves.append(Move((r, c), (endRow, endCol), self.board))
 
+
+    def getBishopMoves(self, r, c, moves):
+        directions = ((-1, -1), (-1, 1), (1, -1), (1, 1)) # Four Diagonals
+        enemyColor = "b" if self.whiteToMove else "w"
+        for d in directions:
+            for i in range(1, 8):
+                endRow = r + d[0] * i
+                endCol = c + d[1] * i
+                if 0 <= endRow < 8 and 0 <= endCol < 8:
+                    endPiece = self.board[endRow][endCol]
+                    if endPiece == "--":
+                        moves.append(Move((r, c), (endRow, endCol), self.board))
+                    elif endPiece[0] == enemyColor:
+                        moves.append(Move((r, c), (endRow, endCol), self.board))
+                        break
+                    else: # Ally piece
+                        break
+                else: # Off board
+                    break
+
+
+    def getQueenMoves(self, r, c, moves):
+        # The Queen is just a Rook + Bishop combined
+        self.getRookMoves(r, c, moves)
+        self.getBishopMoves(r, c, moves)
+
+    def getKingMoves(self, r, c, moves):
+        kingMoves = ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1))
+        allyColor = "w" if self.whiteToMove else "b"
+        for i in range(8):
+            endRow = r + kingMoves[i][0]
+            endCol = c + kingMoves[i][1]
+            if 0 <= endRow < 8 and 0 <= endCol < 8:
+                endPiece = self.board[endRow][endCol]
+                if endPiece[0] != allyColor:
+                    moves.append(Move((r, c), (endRow, endCol), self.board))
 
 class Move():
     ranksToRows = {"1": 7, "2": 6, "3": 5, "4": 4, "5": 3, "6": 2, "7": 1, "8": 0}
